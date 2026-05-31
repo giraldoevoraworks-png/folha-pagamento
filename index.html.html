@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Folha Atualizada via Google Sheets</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f8f8;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #222;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            max-width: 1200px;
+            margin: 20px auto;
+            background-color: white;
+            box-shadow: 0 0 12px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #444;
+            padding: 8px 12px;
+            text-align: center;
+        }
+        th {
+            background-color: #222;
+            color: white;
+            font-weight: bold;
+        }
+        caption {
+            font-size: 1.5em;
+            margin: 10px;
+            font-weight: bold;
+            color: #222;
+        }
+        #loading {
+            text-align: center;
+            font-size: 1.2em;
+            color: #777;
+            margin-top: 40px;
+        }
+        #error {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Folha de Pagamento / Cronograma Atualizado</h1>
+    <div id="table-container"><p id="loading">Carregando dados, aguarde...</p></div>
+
+    <script>
+        const spreadsheetId = '1gIDR8ro6G4oPNM4Q6o7vI5ztjehAGm1gD7yOmMciH1E';
+        const sheetName = 'maio 2026';
+
+        const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+
+        async function loadSheet() {
+            try {
+                const response = await fetch(url);
+                const text = await response.text();
+                const json = JSON.parse(text.substring(47, text.length - 2));
+
+                const table = json.table;
+                const cols = table.cols;
+                const rows = table.rows;
+
+                if (rows.length === 0) {
+                    document.getElementById('table-container').innerHTML = '<p>Nenhum dado encontrado na planilha.</p>';
+                    return;
+                }
+
+                let html = '<table><caption>Dados da Planilha</caption><thead><tr>';
+
+                cols.forEach(col => {
+                    html += '<th>' + (col.label || '') + '</th>';
+                });
+
+                html += '</tr></thead><tbody>';
+
+                rows.forEach(row => {
+                    html += '<tr>';
+                    row.c.forEach(cell => {
+                        html += '<td>' + (cell ? cell.v : '') + '</td>';
+                    });
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table>';
+
+                document.getElementById('table-container').innerHTML = html;
+            } catch (error) {
+                document.getElementById('table-container').innerHTML = '<p id="error">Erro ao carregar dados da planilha.</p>';
+                console.error(error);
+            }
+        }
+        loadSheet();
+    </script>
+</body>
+</html>
